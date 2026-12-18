@@ -3,9 +3,15 @@ import sys
 import unittest
 from unittest import mock
 
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtTest import QSignalSpy, QTest
-from PyQt5.QtWidgets import QApplication, QLineEdit, QListWidget, QPushButton
+from PyQt5.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+)
 
 # форма главного окна берётся из проекта графического приложения
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "primelist_gui"))
@@ -79,6 +85,27 @@ class TestComponents(GuiTestCase):
         self.assertTrue(self.listWidget.hasFocus())
         QTest.keyClick(self.dialog.focusWidget(), Qt.Key_Tab)
         self.assertTrue(self.lineEditA.hasFocus())
+
+
+class TestIntegration(GuiTestCase):
+    def list_items(self):
+        return [self.listWidget.item(i).text() for i in range(self.listWidget.count())]
+
+    def test_new_result_replaces_previous(self):
+        self.lineEditA.setText("10")
+        self.lineEditB.setText("20")
+        self.pushButton.click()
+        self.assertEqual(self.listWidget.count(), 4)
+        self.pushButton.click()
+        self.assertEqual(self.listWidget.count(), 4)
+
+    def test_full_interaction_cycle(self):
+        QTest.mouseClick(self.lineEditA, Qt.LeftButton)
+        QTest.keyClicks(self.dialog.focusWidget(), "10")
+        QTest.keyClick(self.dialog.focusWidget(), Qt.Key_Tab)
+        QTest.keyClicks(self.dialog.focusWidget(), "20")
+        QTest.mouseClick(self.pushButton, Qt.LeftButton)
+        self.assertEqual(self.list_items(), ["11", "13", "17", "19"])
 
 
 if __name__ == "__main__":
