@@ -108,5 +108,73 @@ class TestIntegration(GuiTestCase):
         self.assertEqual(self.list_items(), ["11", "13", "17", "19"])
 
 
+class TestErrorMessages(GuiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.seen_message = False
+        self.message_text = ""
+
+    def close_messagebox(self):
+        box = QApplication.activeModalWidget()
+        if isinstance(box, QMessageBox):
+            self.seen_message = True
+            self.message_text = box.text()
+            box.close()
+
+    def click_and_get_message(self, a, b):
+        self.lineEditA.setText(a)
+        self.lineEditB.setText(b)
+        self.seen_message = False
+        # через 100 мс закрываем окно с сообщением и запоминаем его текст
+        QTimer.singleShot(100, self.close_messagebox)
+        self.pushButton.click()
+        if not self.seen_message:
+            self.fail("no messagebox")
+        return self.message_text
+
+    def test_a_is_empty(self):
+        self.assertEqual(self.click_and_get_message("", "20"), "A должно быть числом")
+
+    def test_a_is_not_number(self):
+        self.assertEqual(
+            self.click_and_get_message("abc", "20"), "A должно быть числом"
+        )
+
+    def test_b_is_empty(self):
+        self.assertEqual(self.click_and_get_message("10", ""), "B должно быть числом")
+
+    def test_b_is_not_number(self):
+        self.assertEqual(self.click_and_get_message("10", "x"), "B должно быть числом")
+
+    def test_a_is_zero(self):
+        self.assertEqual(
+            self.click_and_get_message("0", "20"), "A must be a natural number"
+        )
+
+    def test_a_is_negative(self):
+        self.assertEqual(
+            self.click_and_get_message("-5", "20"), "A must be a natural number"
+        )
+
+    def test_b_is_zero(self):
+        self.assertEqual(
+            self.click_and_get_message("10", "0"), "B must be a natural number"
+        )
+
+    def test_b_less_than_a(self):
+        self.assertEqual(
+            self.click_and_get_message("20", "10"), "B must not be less than A"
+        )
+
+    def test_no_error_message_for_valid_values(self):
+        self.lineEditA.setText("10")
+        self.lineEditB.setText("20")
+        self.seen_message = False
+        QTimer.singleShot(100, self.close_messagebox)
+        self.pushButton.click()
+        QTest.qWait(200)
+        self.assertFalse(self.seen_message)
+
+
 if __name__ == "__main__":
     unittest.main()
