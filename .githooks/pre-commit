@@ -1,0 +1,11 @@
+#!/bin/sh
+# Автоматическая стилизация кода (Black) перед каждой фиксацией.
+# Получить имена Python-файлов, попавших в коммит, и отформатировать их.
+files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.py$')
+for fname in $files
+do
+    # стилизовать файл
+    python -m black -q "$fname" || exit 1
+    # повторно добавить в коммит
+    git add "$fname"
+done
